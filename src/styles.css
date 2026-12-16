@@ -852,3 +852,147 @@ a {
   margin: 0.25rem 0;
   overflow-wrap: anywhere;
 }
+
+.festival-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+@media (min-width: 768px) {
+  .festival-hero-grid {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 1.25rem;
+  }
+}
+
+.featured-spotlight {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.spotlight-title {
+  margin: 0 0 0.65rem;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.spotlight-meta {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+}
+
+.spotlight-meta dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.spotlight-meta dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.spotlight-cta {
+  align-self: flex-start;
+}
+
+.view-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.results-count {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@media (max-width: 639px) {
+  .site-header .container {
+    padding: 0.65rem 0.85rem;
+  }
+
+  .header-inner {
+    gap: 0.45rem;
+  }
+
+  .nav-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .user-email {
+    max-width: 130px;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.enter-motion,
+.event-card,
+.calendar-card {
+  animation: fadeSlideUp 0.28s ease-out both;
+}
+
+.event-card {
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.event-card:hover {
+  transform: translateY(-2px);
+}
+
+.btn-primary,
+.btn-secondary,
+.filter-chip {
+  transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.filter-chip:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-motion,
+  .event-card,
+  .calendar-card {
+    animation: none !important;
+  }
+
+  .event-card,
+  .btn-primary,
+  .btn-secondary,
+  .filter-chip {
+    transition: none !important;
+  }
+
+  .event-card:hover {
+    transform: none;
+  }
+}

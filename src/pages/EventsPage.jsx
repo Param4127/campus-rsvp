@@ -99,50 +99,80 @@ export default function EventsPage({ lang }) {
 
   return (
     <main className="container">
-      <section className="festival-hero" aria-labelledby="festival-title">
-        <div className="festival-hero-top">
-          <span className="festival-pill">
-            {lang === 'hi' ? 'डेमो उत्सव हाइलाइट' : 'Featured Demo Festival'}
-          </span>
-          <h1 id="festival-title">
-            {lang === 'hi'
-              ? 'उत्सव ’26 — कैंपस विंटर फेस्ट'
-              : 'Utsav ’26 — Campus Winter Fest'}
-          </h1>
-          <p className="festival-subtitle">
-            {lang === 'hi'
-              ? 'संगीत, टेक कार्यशालाएँ और कैंपस खेल — एक ही स्थान पर दिन-प्रतिदिन का शेड्यूल देखें।'
-              : 'Music, hands-on tech workshops, and campus sports — browse the day-by-day schedule and reserve your spot.'}
-          </p>
-        </div>
-
-        <dl className="festival-meta">
-          <div className="festival-meta-item">
-            <dt>{lang === 'hi' ? 'तिथियाँ' : 'Dates'}</dt>
-            <dd>{festivalDateRange}</dd>
-          </div>
-          <div className="festival-meta-item">
-            <dt>{lang === 'hi' ? 'स्थान' : 'Venue'}</dt>
-            <dd>
+      <section className="festival-hero enter-motion" aria-labelledby="festival-title">
+        <div className="festival-hero-grid">
+          <div className="festival-hero-main">
+            <span className="festival-pill">
+              {lang === 'hi' ? 'डेमो उत्सव हाइलाइट' : 'Featured Demo Festival'}
+            </span>
+            <h1 id="festival-title">
               {lang === 'hi'
-                ? 'मेन लॉन, इनोवेशन लैब और स्पोर्ट्स कॉम्प्लेक्स'
-                : 'Main Lawn, Innovation Lab & Sports Complex'}
-            </dd>
-          </div>
-        </dl>
+                ? 'उत्सव ’26 — कैंपस विंटर फेस्ट'
+                : 'Utsav ’26 — Campus Winter Fest'}
+            </h1>
+            <p className="festival-subtitle">
+              {lang === 'hi'
+                ? 'संगीत, टेक कार्यशालाएँ और कैंपस खेल — एक ही स्थान पर दिन-प्रतिदिन का शेड्यूल देखें।'
+                : 'Music, hands-on tech workshops, and campus sports — browse the day-by-day schedule and reserve your spot.'}
+            </p>
 
-        <div className="festival-actions">
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleExploreSchedule}
-          >
-            {lang === 'hi' ? 'शेड्यूल देखें ↓' : 'Explore Schedule ↓'}
-          </button>
+            <dl className="festival-meta">
+              <div className="festival-meta-item">
+                <dt>{lang === 'hi' ? 'तिथियाँ' : 'Dates'}</dt>
+                <dd>{festivalDateRange}</dd>
+              </div>
+              <div className="festival-meta-item">
+                <dt>{lang === 'hi' ? 'स्थान' : 'Venue'}</dt>
+                <dd>
+                  {lang === 'hi'
+                    ? 'मेन लॉन, इनोवेशन लैब और स्पोर्ट्स कॉम्प्लेक्स'
+                    : 'Main Lawn, Innovation Lab & Sports Complex'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="festival-actions">
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={handleExploreSchedule}
+              >
+                {lang === 'hi' ? 'शेड्यूल देखें ↓' : 'Explore Schedule ↓'}
+              </button>
+            </div>
+          </div>
+
           {featuredEvent && (
-            <Link to={`/events/${featuredEvent.slug}`} className="btn-secondary">
-              {lang === 'hi' ? 'मुख्य इवेंट देखें →' : 'Featured Event →'}
-            </Link>
+            <aside className="featured-spotlight" aria-label={lang === 'hi' ? 'मुख्य इवेंट' : 'Featured event'}>
+              <div className="badge-row">
+                <span className="badge">{featuredEvent.category}</span>
+                {featuredEvent.is_outdoor && (
+                  <span className="badge outdoor">
+                    {lang === 'hi' ? 'आउटडोर' : 'Outdoor'}
+                  </span>
+                )}
+              </div>
+              <h2 className="spotlight-title">
+                {lang === 'hi' ? featuredEvent.title_hi : featuredEvent.title_en}
+              </h2>
+              <dl className="spotlight-meta">
+                <div>
+                  <dt>{lang === 'hi' ? 'तारीख व समय' : 'Date & Time'}</dt>
+                  <dd>{formatEventDateRange(featuredEvent.starts_at, featuredEvent.ends_at, lang)}</dd>
+                </div>
+                <div>
+                  <dt>{lang === 'hi' ? 'स्थान' : 'Venue'}</dt>
+                  <dd>{featuredEvent.venue}</dd>
+                </div>
+                <div>
+                  <dt>{lang === 'hi' ? 'आयोजक' : 'Host'}</dt>
+                  <dd>{featuredEvent.club_name}</dd>
+                </div>
+              </dl>
+              <Link to={`/events/${featuredEvent.slug}`} className="btn-secondary spotlight-cta">
+                {lang === 'hi' ? 'इवेंट देखें →' : 'View event →'}
+              </Link>
+            </aside>
           )}
         </div>
       </section>
@@ -202,11 +232,17 @@ export default function EventsPage({ lang }) {
             </div>
           </div>
 
-          <div
-            className="segmented-group view-toggle"
-            role="group"
-            aria-label={lang === 'hi' ? 'दृश्य बदलें' : 'View mode'}
-          >
+          <div className="view-controls-right">
+            <span className="results-count">
+              {lang === 'hi'
+                ? `${events.length} में से ${filteredEvents.length} इवेंट`
+                : `${filteredEvents.length} of ${events.length} events`}
+            </span>
+            <div
+              className="segmented-group view-toggle"
+              role="group"
+              aria-label={lang === 'hi' ? 'दृश्य बदलें' : 'View mode'}
+            >
             <button
               type="button"
               className={`seg-btn ${viewMode === 'list' ? 'active' : ''}`}
@@ -223,6 +259,7 @@ export default function EventsPage({ lang }) {
             >
               {lang === 'hi' ? 'कैलेंडर' : 'Calendar'}
             </button>
+            </div>
           </div>
         </div>
       )}
