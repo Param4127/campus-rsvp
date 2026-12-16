@@ -5,12 +5,13 @@ import EventsPage from './pages/EventsPage';
 import EventDetailPage from './pages/EventDetailPage';
 import AuthPage from './pages/AuthPage';
 import MyBookingsPage from './pages/MyBookingsPage';
+import OrganizerPage from './pages/OrganizerPage';
 
 const THEME_STORAGE_KEY = 'campus-rsvp-theme';
 const TEXT_SIZE_STORAGE_KEY = 'campus-rsvp-text-size';
 
 function Navbar({ lang, setLang, theme, setTheme, textSize, setTextSize }) {
-  const { user, signOut } = useAuth();
+  const { user, isOrganizer, signOut } = useAuth();
   const isDark = theme === 'dark';
 
   return (
@@ -33,6 +34,11 @@ function Navbar({ lang, setLang, theme, setTheme, textSize, setTextSize }) {
             {user && (
               <Link to="/bookings" className="nav-link">
                 {lang === 'hi' ? 'मेरी बुकिंग' : 'My Bookings'}
+              </Link>
+            )}
+            {user && isOrganizer && (
+              <Link to="/organizer" className="nav-link">
+                {lang === 'hi' ? 'आयोजक' : 'Organizer'}
               </Link>
             )}
           </nav>
@@ -189,6 +195,7 @@ export default function App() {
             <Route path="/events/:slug" element={<EventDetailPage lang={lang} />} />
             <Route path="/login" element={<AuthPage lang={lang} />} />
             <Route path="/bookings" element={<MyBookingsPage lang={lang} />} />
+            <Route path="/organizer" element={<OrganizerPage lang={lang} />} />
           </Routes>
         </div>
       </BrowserRouter>

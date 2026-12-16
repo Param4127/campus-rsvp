@@ -6,6 +6,8 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isOrganizer, setIsOrganizer] = useState(false);
+  const [organizerLoading, setOrganizerLoading] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -35,6 +37,33 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!isSupabaseConfigured || !supabase || !userId) {
+      setIsOrganizer(false);
+      setOrganizerLoading(false);
+      return;
+    }
+
+    let active = true;
+    setOrganizerLoading(true);
+
+    supabase
+      .from('organizers')
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        setIsOrganizer(!error && Boolean(data?.user_id));
+        setOrganizerLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [session?.user?.id]);
+
   async function signIn(email, password) {
     if (!supabase) throw new Error('Supabase is not configured.');
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -61,6 +90,8 @@ export function AuthProvider({ children }) {
         session,
         user: session?.user ?? null,
         loading,
+        isOrganizer,
+        organizerLoading,
         signIn,
         signUp,
         signOut,

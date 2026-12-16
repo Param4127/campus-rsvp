@@ -47,3 +47,13 @@ export function formatKolkataDateHeading(dateKey, lang = 'en') {
     year: 'numeric',
   }).format(date);
 }
+
+export function formatKolkataShortDate(dateKey, lang = 'en') {
+  const locale = lang === 'hi' ? 'hi-IN' : 'en-IN';
+  const date = new Date(`${dateKey}T00:00:00+05:30`);
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: IST_TIMEZONE,
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+}

@@ -20,6 +20,7 @@ export default function EventDetailPage({ lang }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
+  const [clashState, setClashState] = useState(null);
   const [weatherState, setWeatherState] = useState({ status: 'idle' });
 
   const loadBookingState = useCallback(
@@ -149,16 +150,13 @@ export default function EventDetailPage({ lang }) {
     };
   }, [event]);
 
-  async function handleReserve() {
-    if (!user) {
-      navigate('/login', { state: { from: location.pathname } });
-      return;
-    }
+  async function performReserve() {
     if (!supabase || !event) return;
 
     setActionLoading(true);
     setActionError('');
     setActionSuccess('');
+    setClashState(null);
 
     const { data, error: rpcError } = await supabase.rpc('reserve_event', {
       p_event_id: event.id,
@@ -199,6 +197,51 @@ export default function EventDetailPage({ lang }) {
       await loadBookingState(event.id);
     }
     setActionLoading(false);
+  }
+
+  async function handleReserve() {
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname } });
+      return;
+    }
+    if (!supabase || !event) return;
+
+    setActionLoading(true);
+    setActionError('');
+    setActionSuccess('');
+    setClashState(null);
+
+    const { data: existingBookings, error: clashQueryError } = await supabase
+      .from('bookings')
+      .select('id, status, events (id, title_en, title_hi, starts_at, ends_at)')
+      .eq('user_id', user.id)
+      .eq('status', 'confirmed');
+
+    if (clashQueryError) {
+      setActionLoading(false);
+      setClashState({ status: 'error', message: clashQueryError.message });
+      return;
+    }
+
+    const targetStart = Date.parse(event.starts_at);
+    const targetEnd = Date.parse(event.ends_at);
+
+    const clashes = (existingBookings ?? [])
+      .map((b) => b.events)
+      .filter((other) => {
+        if (!other || other.id === event.id) return false;
+        const otherStart = Date.parse(other.starts_at);
+        const otherEnd = Date.parse(other.ends_at);
+        return targetStart < otherEnd && otherStart < targetEnd;
+      });
+
+    if (clashes.length > 0) {
+      setActionLoading(false);
+      setClashState({ status: 'clash', events: clashes });
+      return;
+    }
+
+    await performReserve();
   }
 
   async function handleCancel() {
@@ -414,6 +457,82 @@ export default function EventDetailPage({ lang }) {
             {actionSuccess && (
               <div className="state-box success form-feedback" role="status">
                 {actionSuccess}
+              </div>
+            )}
+
+            {clashState?.status === 'clash' && (
+              <div className="clash-box" role="alert">
+                <p className="clash-title">
+                  {lang === 'hi'
+                    ? 'समय का टकराव मिला — आपकी पहले से एक पुष्ट बुकिंग है:'
+                    : 'Schedule clash detected — you already have a confirmed booking:'}
+                </p>
+                <ul className="clash-list">
+                  {clashState.events.map((c) => (
+                    <li key={c.id}>
+                      <strong>{lang === 'hi' ? c.title_hi : c.title_en}</strong>
+                      <span> — {formatEventDateRange(c.starts_at, c.ends_at, lang)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="action-row">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setClashState(null)}
+                    disabled={actionLoading}
+                  >
+                    {lang === 'hi' ? 'मेरा शेड्यूल बनाए रखें' : 'Keep my schedule'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={performReserve}
+                    disabled={actionLoading}
+                  >
+                    {actionLoading
+                      ? lang === 'hi'
+                        ? 'आरक्षित किया जा रहा है...'
+                        : 'Reserving...'
+                      : lang === 'hi'
+                        ? 'फिर भी आरक्षित करें'
+                        : 'Reserve anyway'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {clashState?.status === 'error' && (
+              <div className="clash-box" role="alert">
+                <p className="clash-title">
+                  {lang === 'hi'
+                    ? 'अभी आपके शेड्यूल की जांच नहीं हो सकी।'
+                    : 'Your schedule could not be checked right now.'}
+                </p>
+                <div className="action-row">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={handleReserve}
+                    disabled={actionLoading}
+                  >
+                    {lang === 'hi' ? 'पुनः जांचें' : 'Retry check'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={performReserve}
+                    disabled={actionLoading}
+                  >
+                    {actionLoading
+                      ? lang === 'hi'
+                        ? 'आरक्षित किया जा रहा है...'
+                        : 'Reserving...'
+                      : lang === 'hi'
+                        ? 'फिर भी आरक्षित करें'
+                        : 'Reserve anyway'}
+                  </button>
+                </div>
               </div>
             )}
 

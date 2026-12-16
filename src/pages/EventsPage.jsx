@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { formatEventDateRange } from '../lib/format';
+import {
+  formatEventDateRange,
+  formatKolkataShortDate,
+  getKolkataDateKey,
+} from '../lib/format';
 import EventsCalendar from '../components/EventsCalendar';
 
 export default function EventsPage({ lang }) {
   const [events, setEvents] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedDate, setSelectedDate] = useState('All');
   const [viewMode, setViewMode] = useState('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -19,8 +24,8 @@ export default function EventsPage({ lang }) {
         if (active) {
           setError(
             lang === 'hi'
-              ? 'Supabase कॉन्फ़िगर नहीं है। कृपया .env.example से .env बनाएँ।'
-              : 'Supabase is not configured yet. Copy .env.example to .env and add your project URL and publishable key.'
+              ? 'Supabase कॉन्फ़िगर नहीं है। कृपया .env.example से .env.local बनाएँ।'
+              : 'Supabase is not configured yet. Copy .env.example to .env.local and add your project URL and publishable key.'
           );
           setLoading(false);
         }
@@ -58,35 +63,143 @@ export default function EventsPage({ lang }) {
     return ['All', ...unique];
   }, [events]);
 
+  const dateKeys = useMemo(() => {
+    const unique = Array.from(new Set(events.map((e) => getKolkataDateKey(e.starts_at))));
+    return ['All', ...unique];
+  }, [events]);
+
+  const festivalDateRange = useMemo(() => {
+    if (dateKeys.length <= 1) {
+      return lang === 'hi' ? 'आगामी तिथियाँ' : 'Upcoming dates';
+    }
+    const first = formatKolkataShortDate(dateKeys[1], lang);
+    const last = formatKolkataShortDate(dateKeys[dateKeys.length - 1], lang);
+    return first === last ? first : `${first} – ${last}`;
+  }, [dateKeys, lang]);
+
+  const featuredEvent = useMemo(() => {
+    return events.find((e) => e.is_outdoor) ?? events[0] ?? null;
+  }, [events]);
+
   const filteredEvents = useMemo(() => {
-    if (selectedCategory === 'All') return events;
-    return events.filter((e) => e.category === selectedCategory);
-  }, [events, selectedCategory]);
+    return events.filter((e) => {
+      const matchesCategory = selectedCategory === 'All' || e.category === selectedCategory;
+      const matchesDate =
+        selectedDate === 'All' || getKolkataDateKey(e.starts_at) === selectedDate;
+      return matchesCategory && matchesDate;
+    });
+  }, [events, selectedCategory, selectedDate]);
+
+  function handleExploreSchedule() {
+    const el = document.getElementById('festival-schedule');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 
   return (
     <main className="container">
-      <section className="page-hero">
-        <h1>{lang === 'hi' ? 'कैंपस इवेंट्स' : 'Campus Events'}</h1>
+      <section className="festival-hero" aria-labelledby="festival-title">
+        <div className="festival-hero-top">
+          <span className="festival-pill">
+            {lang === 'hi' ? 'डेमो उत्सव हाइलाइट' : 'Featured Demo Festival'}
+          </span>
+          <h1 id="festival-title">
+            {lang === 'hi'
+              ? 'उत्सव ’26 — कैंपस विंटर फेस्ट'
+              : 'Utsav ’26 — Campus Winter Fest'}
+          </h1>
+          <p className="festival-subtitle">
+            {lang === 'hi'
+              ? 'संगीत, टेक कार्यशालाएँ और कैंपस खेल — एक ही स्थान पर दिन-प्रतिदिन का शेड्यूल देखें।'
+              : 'Music, hands-on tech workshops, and campus sports — browse the day-by-day schedule and reserve your spot.'}
+          </p>
+        </div>
+
+        <dl className="festival-meta">
+          <div className="festival-meta-item">
+            <dt>{lang === 'hi' ? 'तिथियाँ' : 'Dates'}</dt>
+            <dd>{festivalDateRange}</dd>
+          </div>
+          <div className="festival-meta-item">
+            <dt>{lang === 'hi' ? 'स्थान' : 'Venue'}</dt>
+            <dd>
+              {lang === 'hi'
+                ? 'मेन लॉन, इनोवेशन लैब और स्पोर्ट्स कॉम्प्लेक्स'
+                : 'Main Lawn, Innovation Lab & Sports Complex'}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="festival-actions">
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={handleExploreSchedule}
+          >
+            {lang === 'hi' ? 'शेड्यूल देखें ↓' : 'Explore Schedule ↓'}
+          </button>
+          {featuredEvent && (
+            <Link to={`/events/${featuredEvent.slug}`} className="btn-secondary">
+              {lang === 'hi' ? 'मुख्य इवेंट देखें →' : 'Featured Event →'}
+            </Link>
+          )}
+        </div>
+      </section>
+
+      <section id="festival-schedule" className="page-hero" aria-labelledby="schedule-heading">
+        <h2 id="schedule-heading" className="schedule-heading">
+          {lang === 'hi' ? 'कैंपस इवेंट्स शेड्यूल' : 'Campus Events Schedule'}
+        </h2>
         <p>
           {lang === 'hi'
-            ? 'आगामी क्लब और कैंपस कार्यक्रम देखें।'
-            : 'Browse upcoming club and campus events.'}
+            ? 'दिन और श्रेणी के अनुसार आगामी डेमो क्लब कार्यक्रम देखें।'
+            : 'Filter upcoming demo club events by day, category, or calendar.'}
         </p>
       </section>
 
       {!loading && !error && events.length > 0 && (
         <div className="events-controls">
-          <div className="filter-bar" role="group" aria-label={lang === 'hi' ? 'श्रेणी फ़िल्टर' : 'Category filter'}>
-            {categories.map((category) => (
-              <button
-                key={category}
-                type="button"
-                className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
-                onClick={() => setSelectedCategory(category)}
-              >
-                {category === 'All' && lang === 'hi' ? 'सभी' : category}
-              </button>
-            ))}
+          <div className="filter-stack">
+            <div
+              className="filter-bar"
+              role="group"
+              aria-label={lang === 'hi' ? 'श्रेणी फ़िल्टर' : 'Category filter'}
+            >
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
+                  aria-pressed={selectedCategory === category}
+                  onClick={() => setSelectedCategory(category)}
+                >
+                  {category === 'All' && lang === 'hi' ? 'सभी श्रेणियाँ' : category}
+                </button>
+              ))}
+            </div>
+
+            <div
+              className="filter-bar"
+              role="group"
+              aria-label={lang === 'hi' ? 'तारीख फ़िल्टर' : 'Date filter'}
+            >
+              {dateKeys.map((dateKey) => (
+                <button
+                  key={dateKey}
+                  type="button"
+                  className={`filter-chip date-chip ${selectedDate === dateKey ? 'active' : ''}`}
+                  aria-pressed={selectedDate === dateKey}
+                  onClick={() => setSelectedDate(dateKey)}
+                >
+                  {dateKey === 'All'
+                    ? lang === 'hi'
+                      ? 'सभी तिथियाँ'
+                      : 'All Dates'
+                    : formatKolkataShortDate(dateKey, lang)}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div
@@ -129,8 +242,8 @@ export default function EventsPage({ lang }) {
       {!loading && !error && filteredEvents.length === 0 && (
         <div className="state-box">
           {lang === 'hi'
-            ? 'इस श्रेणी में कोई प्रकाशित इवेंट नहीं मिला।'
-            : 'No published events found for this category.'}
+            ? 'चयनित श्रेणी या तारीख के लिए कोई प्रकाशित इवेंट नहीं मिला।'
+            : 'No published events found for this category or date.'}
         </div>
       )}
 
@@ -153,7 +266,7 @@ export default function EventsPage({ lang }) {
                       </span>
                     )}
                   </div>
-                  <h2 className="event-title">{title}</h2>
+                  <h3 className="event-title">{title}</h3>
                   <p className="event-meta">{event.club_name}</p>
                   <p className="event-meta">{event.venue}</p>
                   <p className="event-meta">
