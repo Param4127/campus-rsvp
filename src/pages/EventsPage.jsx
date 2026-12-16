@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { formatEventDateRange } from '../lib/format';
+import EventsCalendar from '../components/EventsCalendar';
 
 export default function EventsPage({ lang }) {
   const [events, setEvents] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [viewMode, setViewMode] = useState('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -73,17 +75,42 @@ export default function EventsPage({ lang }) {
       </section>
 
       {!loading && !error && events.length > 0 && (
-        <div className="filter-bar" role="group" aria-label="Category filter">
-          {categories.map((category) => (
+        <div className="events-controls">
+          <div className="filter-bar" role="group" aria-label={lang === 'hi' ? 'श्रेणी फ़िल्टर' : 'Category filter'}>
+            {categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
+                onClick={() => setSelectedCategory(category)}
+              >
+                {category === 'All' && lang === 'hi' ? 'सभी' : category}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="segmented-group view-toggle"
+            role="group"
+            aria-label={lang === 'hi' ? 'दृश्य बदलें' : 'View mode'}
+          >
             <button
-              key={category}
               type="button"
-              className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(category)}
+              className={`seg-btn ${viewMode === 'list' ? 'active' : ''}`}
+              aria-pressed={viewMode === 'list'}
+              onClick={() => setViewMode('list')}
             >
-              {category === 'All' && lang === 'hi' ? 'सभी' : category}
+              {lang === 'hi' ? 'सूची' : 'List'}
             </button>
-          ))}
+            <button
+              type="button"
+              className={`seg-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+              aria-pressed={viewMode === 'calendar'}
+              onClick={() => setViewMode('calendar')}
+            >
+              {lang === 'hi' ? 'कैलेंडर' : 'Calendar'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -107,7 +134,11 @@ export default function EventsPage({ lang }) {
         </div>
       )}
 
-      {!loading && !error && filteredEvents.length > 0 && (
+      {!loading && !error && filteredEvents.length > 0 && viewMode === 'calendar' && (
+        <EventsCalendar events={filteredEvents} lang={lang} />
+      )}
+
+      {!loading && !error && filteredEvents.length > 0 && viewMode === 'list' && (
         <section className="events-grid" aria-label="Events list">
           {filteredEvents.map((event) => {
             const title = lang === 'hi' ? event.title_hi : event.title_en;
