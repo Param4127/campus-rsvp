@@ -5,12 +5,22 @@ import EventsPage from './pages/EventsPage';
 import EventDetailPage from './pages/EventDetailPage';
 import AuthPage from './pages/AuthPage';
 import MyBookingsPage from './pages/MyBookingsPage';
+import ProfilePage from './pages/ProfilePage';
 
 const THEME_STORAGE_KEY = 'campus-rsvp-theme';
 const TEXT_SIZE_STORAGE_KEY = 'campus-rsvp-text-size';
 
 function Navbar({ lang, setLang, theme, setTheme, textSize, setTextSize }) {
-  const { user, signOut } = useAuth();
+  const {
+    user,
+    isOrganizer,
+    notifications,
+    unreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    signOut,
+  } = useAuth();
+  const [notifOpen, setNotifOpen] = useState(false);
   const isDark = theme === 'dark';
 
   return (
@@ -31,9 +41,19 @@ function Navbar({ lang, setLang, theme, setTheme, textSize, setTextSize }) {
               {lang === 'hi' ? 'इवेंट्स' : 'Events'}
             </Link>
             {user && (
-              <Link to="/bookings" className="nav-link">
-                {lang === 'hi' ? 'मेरी बुकिंग' : 'My Bookings'}
-              </Link>
+              <>
+                <Link to="/bookings" className="nav-link">
+                  {lang === 'hi' ? 'मेरी बुकिंग' : 'My Bookings'}
+                </Link>
+                <Link to="/profile" className="nav-link">
+                  {lang === 'hi' ? 'प्रोफ़ाइल' : 'Profile'}
+                </Link>
+                {isOrganizer && (
+                  <Link to="/organizer" className="nav-link">
+                    {lang === 'hi' ? 'आयोजक' : 'Organizer'}
+                  </Link>
+                )}
+              </>
             )}
           </nav>
         </div>
@@ -41,6 +61,75 @@ function Navbar({ lang, setLang, theme, setTheme, textSize, setTextSize }) {
         <div className="nav-right">
           {user ? (
             <div className="user-controls">
+              <div className="bell-wrapper">
+                <button
+                  type="button"
+                  className="nav-btn bell-btn"
+                  aria-expanded={notifOpen}
+                  aria-label={
+                    lang === 'hi'
+                      ? `सूचनाएँ (${unreadCount} अपठित)`
+                      : `Notifications (${unreadCount} unread)`
+                  }
+                  onClick={() => setNotifOpen((o) => !o)}
+                >
+                  <span aria-hidden="true">🔔</span>
+                  {unreadCount > 0 && <span className="bell-badge">{unreadCount}</span>}
+                </button>
+
+                {notifOpen && (
+                  <div
+                    className="notif-panel"
+                    role="region"
+                    aria-label={lang === 'hi' ? 'सूचनाएँ' : 'Notifications'}
+                  >
+                    <div className="notif-header">
+                      <strong>{lang === 'hi' ? 'सूचनाएँ' : 'Notifications'}</strong>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={markAllNotificationsRead}
+                        >
+                          {lang === 'hi' ? 'सभी को पढ़ा हुआ चिह्नित करें' : 'Mark all read'}
+                        </button>
+                      )}
+                    </div>
+
+                    {notifications.length === 0 ? (
+                      <p className="notif-empty">
+                        {lang === 'hi' ? 'अभी कोई सूचना नहीं है।' : 'No notifications yet.'}
+                      </p>
+                    ) : (
+                      <ul className="notif-list">
+                        {notifications.map((n) => (
+                          <li
+                            key={n.id}
+                            className={`notif-item ${n.is_read ? 'read' : 'unread'}`}
+                          >
+                            <div className="notif-item-title">
+                              {lang === 'hi' ? n.title_hi : n.title_en}
+                            </div>
+                            <div className="notif-item-body">
+                              {lang === 'hi' ? n.message_hi : n.message_en}
+                            </div>
+                            {!n.is_read && (
+                              <button
+                                type="button"
+                                className="link-button notif-read-btn"
+                                onClick={() => markNotificationRead(n.id)}
+                              >
+                                {lang === 'hi' ? 'पढ़ा हुआ चिह्नित करें' : 'Mark as read'}
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <span className="user-email" title={user.email}>
                 {user.email}
               </span>
@@ -189,6 +278,7 @@ export default function App() {
             <Route path="/events/:slug" element={<EventDetailPage lang={lang} />} />
             <Route path="/login" element={<AuthPage lang={lang} />} />
             <Route path="/bookings" element={<MyBookingsPage lang={lang} />} />
+            <Route path="/profile" element={<ProfilePage lang={lang} />} />
           </Routes>
         </div>
       </BrowserRouter>

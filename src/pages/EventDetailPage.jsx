@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 
 export default function EventDetailPage({ lang }) {
   const { slug } = useParams();
-  const { user } = useAuth();
+  const { user, refreshNotifications } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -197,6 +197,7 @@ export default function EventDetailPage({ lang }) {
         lang === 'hi' ? 'आपकी सीट आरक्षित हो गई है!' : 'Your spot is reserved!'
       );
       await loadBookingState(event.id);
+      await refreshNotifications();
     }
     setActionLoading(false);
   }

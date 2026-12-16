@@ -10,6 +10,8 @@ export default function AuthPage({ lang }) {
   const returnTo = location.state?.from || '/';
 
   const [mode, setMode] = useState('login');
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -28,6 +30,26 @@ export default function AuthPage({ lang }) {
     setNotice('');
 
     const trimmedEmail = email.trim();
+    const trimmedName = fullName.trim();
+    const trimmedPhone = phone.trim();
+
+    if (mode === 'signup') {
+      if (!trimmedName) {
+        setError(
+          lang === 'hi' ? 'कृपया अपना पूरा नाम दर्ज करें।' : 'Please enter your full name.'
+        );
+        return;
+      }
+      if (trimmedPhone.length < 7) {
+        setError(
+          lang === 'hi'
+            ? 'कृपया मान्य फ़ोन नंबर दर्ज करें।'
+            : 'Please enter a valid phone number.'
+        );
+        return;
+      }
+    }
+
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setError(
         lang === 'hi' ? 'कृपया मान्य ईमेल पता दर्ज करें।' : 'Please enter a valid email address.'
@@ -50,7 +72,10 @@ export default function AuthPage({ lang }) {
         await signIn(trimmedEmail, password);
         navigate(returnTo, { replace: true });
       } else {
-        const data = await signUp(trimmedEmail, password);
+        const data = await signUp(trimmedEmail, password, {
+          fullName: trimmedName,
+          phone: trimmedPhone,
+        });
         if (data?.user && !data?.session) {
           setNotice(
             lang === 'hi'
@@ -103,6 +128,34 @@ export default function AuthPage({ lang }) {
         )}
 
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
+          {isSignup && (
+            <>
+              <label className="form-field">
+                <span>{lang === 'hi' ? 'पूरा नाम' : 'Full Name'}</span>
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder={lang === 'hi' ? 'आरव शर्मा' : 'Aarav Sharma'}
+                  autoComplete="name"
+                  required
+                />
+              </label>
+
+              <label className="form-field">
+                <span>{lang === 'hi' ? 'फ़ोन नंबर (निजी)' : 'Phone Number (private)'}</span>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  autoComplete="tel"
+                  required
+                />
+              </label>
+            </>
+          )}
+
           <label className="form-field">
             <span>{lang === 'hi' ? 'ईमेल' : 'Email'}</span>
             <input
