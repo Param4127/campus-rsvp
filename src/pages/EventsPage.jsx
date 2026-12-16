@@ -134,7 +134,7 @@ export default function EventsPage({ lang }) {
             <div className="festival-actions">
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-primary btn-hero-cta"
                 onClick={handleExploreSchedule}
               >
                 {lang === 'hi' ? 'शेड्यूल देखें ↓' : 'Explore Schedule ↓'}

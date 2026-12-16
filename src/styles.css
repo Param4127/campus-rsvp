@@ -704,12 +704,18 @@ a {
 }
 
 .festival-hero {
-  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 65%);
-  border: 1px solid var(--border);
+  background: linear-gradient(135deg, #e0e7ff 0%, #eff6ff 45%, var(--surface) 100%);
+  border: 2px solid var(--accent);
   border-radius: var(--radius);
-  padding: 1.25rem;
+  padding: 1.5rem;
   margin-top: 0.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 10px 28px rgba(29, 78, 216, 0.1);
+}
+
+:root[data-theme='dark'] .festival-hero {
+  background: linear-gradient(135deg, #172554 0%, #1e293b 60%, var(--surface) 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
 .festival-pill {
@@ -730,17 +736,21 @@ a {
 }
 
 .festival-hero h1 {
-  margin: 0 0 0.4rem;
-  font-size: 1.6rem;
-  line-height: 1.25;
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 .festival-subtitle {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.96rem;
-  max-width: 62ch;
+  color: var(--text);
+  opacity: 0.88;
+  font-size: 1rem;
+  max-width: 60ch;
 }
 
 .festival-meta {
@@ -760,16 +770,26 @@ a {
 }
 
 .festival-meta-item dt {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  letter-spacing: 0.05em;
+  color: var(--accent);
 }
 
 .festival-meta-item dd {
-  margin: 0.15rem 0 0;
-  font-weight: 600;
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
   overflow-wrap: anywhere;
+}
+
+.btn-hero-cta {
+  min-height: 44px;
+  padding: 0.75rem 1.45rem;
+  font-size: 1rem;
+  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.25);
 }
 
 .festival-actions {
