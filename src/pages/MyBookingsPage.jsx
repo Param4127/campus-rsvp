@@ -11,6 +11,7 @@ export default function MyBookingsPage({ lang }) {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [cancellingId, setCancellingId] = useState('');
 
   useEffect(() => {
@@ -52,14 +53,22 @@ export default function MyBookingsPage({ lang }) {
   async function handleCancel(bookingId) {
     if (!supabase) return;
     setCancellingId(bookingId);
-    setError('');
+    setActionError('');
 
-    const { error: rpcError } = await supabase.rpc('cancel_booking', {
+    const { data, error: rpcError } = await supabase.rpc('cancel_booking', {
       p_booking_id: bookingId,
     });
 
+    const bookingRow = Array.isArray(data) ? data[0] : data;
+
     if (rpcError) {
-      setError(rpcError.message);
+      setActionError(rpcError.message);
+    } else if (!bookingRow?.id || bookingRow.status !== 'cancelled') {
+      setActionError(
+        lang === 'hi'
+          ? 'बुकिंग रद्द नहीं हो सकी। कृपया पुनः प्रयास करें।'
+          : 'Cancellation could not be confirmed. Please try again.'
+      );
     } else {
       await loadBookings();
     }
@@ -89,6 +98,12 @@ export default function MyBookingsPage({ lang }) {
         </div>
       )}
 
+      {actionError && (
+        <div className="state-box error form-feedback" role="alert">
+          {actionError}
+        </div>
+      )}
+
       {!authLoading && !loading && !error && bookings.length === 0 && (
         <div className="state-box">
           <p>
@@ -106,14 +121,13 @@ export default function MyBookingsPage({ lang }) {
         <section className="events-grid" aria-label="My bookings list">
           {bookings.map((booking) => {
             const event = booking.events;
-            if (!event) return null;
             const isConfirmed = booking.status === 'confirmed';
 
             return (
               <article key={booking.id} className="event-card">
                 <div>
                   <div className="badge-row">
-                    <span className="badge">{event.category}</span>
+                    {event?.category && <span className="badge">{event.category}</span>}
                     <span className={`badge ${isConfirmed ? 'reserved' : 'cancelled'}`}>
                       {isConfirmed
                         ? lang === 'hi'
@@ -124,22 +138,32 @@ export default function MyBookingsPage({ lang }) {
                           : 'Cancelled'}
                     </span>
                   </div>
-                  <h2 className="event-title">
-                    <Link to={`/events/${event.slug}`}>
-                      {lang === 'hi' ? event.title_hi : event.title_en}
-                    </Link>
-                  </h2>
-                  <p className="event-meta">{event.club_name}</p>
-                  <p className="event-meta">{event.venue}</p>
-                  <p className="event-meta">
-                    {formatEventDateRange(event.starts_at, event.ends_at, lang)}
-                  </p>
+                  {event ? (
+                    <>
+                      <h2 className="event-title">
+                        <Link to={`/events/${event.slug}`}>
+                          {lang === 'hi' ? event.title_hi : event.title_en}
+                        </Link>
+                      </h2>
+                      <p className="event-meta">{event.club_name}</p>
+                      <p className="event-meta">{event.venue}</p>
+                      <p className="event-meta">
+                        {formatEventDateRange(event.starts_at, event.ends_at, lang)}
+                      </p>
+                    </>
+                  ) : (
+                    <h2 className="event-title">
+                      {lang === 'hi' ? 'इवेंट विवरण अनुपलब्ध' : 'Event details unavailable'}
+                    </h2>
+                  )}
                 </div>
 
                 <div className="card-footer">
-                  <Link to={`/events/${event.slug}`}>
-                    {lang === 'hi' ? 'विवरण देखें →' : 'Event details →'}
-                  </Link>
+                  {event && (
+                    <Link to={`/events/${event.slug}`}>
+                      {lang === 'hi' ? 'विवरण देखें →' : 'Event details →'}
+                    </Link>
+                  )}
                   {isConfirmed && (
                     <button
                       type="button"

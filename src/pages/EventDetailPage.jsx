@@ -12,7 +12,8 @@ export default function EventDetailPage({ lang }) {
   const location = useLocation();
 
   const [event, setEvent] = useState(null);
-  const [confirmedCount, setConfirmedCount] = useState(0);
+  const [confirmedCount, setConfirmedCount] = useState(null);
+  const [countError, setCountError] = useState('');
   const [myBooking, setMyBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -25,26 +26,50 @@ export default function EventDetailPage({ lang }) {
     async (eventId) => {
       if (!supabase) return;
 
-      const { data: countData } = await supabase.rpc('get_event_confirmed_count', {
-        p_event_id: eventId,
-      });
-      if (typeof countData === 'number') {
-        setConfirmedCount(countData);
+      const { data: countData, error: rpcCountError } = await supabase.rpc(
+        'get_event_confirmed_count',
+        { p_event_id: eventId }
+      );
+
+      if (rpcCountError || countData === null || countData === undefined) {
+        setCountError(
+          rpcCountError?.message ||
+            (lang === 'hi'
+              ? 'उपलब्धता लोड नहीं हो सकी।'
+              : 'Availability could not be loaded.')
+        );
+      } else {
+        const parsedCount = Number(countData);
+        if (Number.isFinite(parsedCount)) {
+          setConfirmedCount(parsedCount);
+          setCountError('');
+        } else {
+          setCountError(
+            lang === 'hi'
+              ? 'उपलब्धता लोड नहीं हो सकी।'
+              : 'Availability could not be loaded.'
+          );
+        }
       }
 
       if (user) {
-        const { data: bookingRow } = await supabase
+        const { data: bookingRow, error: bookingError } = await supabase
           .from('bookings')
           .select('id, status')
           .eq('event_id', eventId)
           .eq('user_id', user.id)
           .maybeSingle();
-        setMyBooking(bookingRow ?? null);
+
+        if (bookingError) {
+          setActionError(bookingError.message);
+        } else {
+          setMyBooking(bookingRow ?? null);
+        }
       } else {
         setMyBooking(null);
       }
     },
-    [user]
+    [user, lang]
   );
 
   useEffect(() => {
@@ -65,6 +90,8 @@ export default function EventDetailPage({ lang }) {
 
       setLoading(true);
       setError('');
+      setActionError('');
+      setCountError('');
 
       const { data, error: queryError } = await supabase
         .from('events')
@@ -137,10 +164,35 @@ export default function EventDetailPage({ lang }) {
       p_event_id: event.id,
     });
 
+    const rawRow = Array.isArray(data) ? data[0] : data;
+    let confirmedRow =
+      rawRow && typeof rawRow === 'object' && (rawRow.id || rawRow.booking_id) && rawRow.status === 'confirmed'
+        ? { ...rawRow, id: rawRow.id ?? rawRow.booking_id }
+        : null;
+
+    if (!rpcError && !confirmedRow) {
+      const { data: verifiedRow, error: verifyError } = await supabase
+        .from('bookings')
+        .select('id, status')
+        .eq('event_id', event.id)
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!verifyError && verifiedRow?.id && verifiedRow.status === 'confirmed') {
+        confirmedRow = verifiedRow;
+      }
+    }
+
     if (rpcError) {
       setActionError(rpcError.message);
+    } else if (!confirmedRow) {
+      setActionError(
+        lang === 'hi'
+          ? `बुकिंग की पुष्टि नहीं हो सकी (RPC प्रतिक्रिया: ${JSON.stringify(data)})`
+          : `Reservation could not be confirmed (RPC response: ${JSON.stringify(data)}).`
+      );
     } else {
-      setMyBooking(data);
+      setMyBooking(confirmedRow);
       setActionSuccess(
         lang === 'hi' ? 'आपकी सीट आरक्षित हो गई है!' : 'Your spot is reserved!'
       );
@@ -160,10 +212,35 @@ export default function EventDetailPage({ lang }) {
       p_booking_id: myBooking.id,
     });
 
+    const rawRow = Array.isArray(data) ? data[0] : data;
+    let cancelledRow =
+      rawRow && typeof rawRow === 'object' && (rawRow.id || rawRow.booking_id) && rawRow.status === 'cancelled'
+        ? { ...rawRow, id: rawRow.id ?? rawRow.booking_id }
+        : null;
+
+    if (!rpcError && !cancelledRow) {
+      const { data: verifiedRow, error: verifyError } = await supabase
+        .from('bookings')
+        .select('id, status')
+        .eq('event_id', event.id)
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (!verifyError && verifiedRow?.status === 'cancelled') {
+        cancelledRow = verifiedRow;
+      }
+    }
+
     if (rpcError) {
       setActionError(rpcError.message);
+    } else if (!cancelledRow) {
+      setActionError(
+        lang === 'hi'
+          ? `बुकिंग रद्द नहीं हो सकी (RPC प्रतिक्रिया: ${JSON.stringify(data)})`
+          : `Cancellation could not be confirmed (RPC response: ${JSON.stringify(data)}).`
+      );
     } else {
-      setMyBooking(data);
+      setMyBooking(cancelledRow);
       setActionSuccess(
         lang === 'hi' ? 'आपकी बुकिंग रद्द कर दी गई है।' : 'Your booking has been cancelled.'
       );
@@ -173,8 +250,9 @@ export default function EventDetailPage({ lang }) {
   }
 
   const isReserved = myBooking?.status === 'confirmed';
-  const spotsLeft = event ? Math.max(0, event.capacity - confirmedCount) : 0;
-  const isFull = event ? spotsLeft === 0 && !isReserved : false;
+  const hasCount = typeof confirmedCount === 'number' && !countError;
+  const spotsLeft = event && hasCount ? Math.max(0, event.capacity - confirmedCount) : null;
+  const isFull = event && hasCount ? spotsLeft === 0 && !isReserved : false;
 
   return (
     <main className="container">
@@ -238,8 +316,20 @@ export default function EventDetailPage({ lang }) {
             <div className="detail-item">
               <dt>{lang === 'hi' ? 'क्षमता / शेष सीटें' : 'Capacity / Spots Left'}</dt>
               <dd>
-                {spotsLeft} / {event.capacity}{' '}
-                {lang === 'hi' ? 'शेष' : 'available'}
+                {countError ? (
+                  <span>
+                    {lang === 'hi'
+                      ? 'उपलब्धता लोड नहीं हो सकी'
+                      : 'Availability could not be loaded'}
+                  </span>
+                ) : hasCount ? (
+                  <>
+                    {spotsLeft} / {event.capacity}{' '}
+                    {lang === 'hi' ? 'शेष' : 'available'}
+                  </>
+                ) : (
+                  <span>{lang === 'hi' ? 'लोड हो रहा है...' : 'Loading...'}</span>
+                )}
               </dd>
             </div>
             {event.latitude != null && event.longitude != null && (
