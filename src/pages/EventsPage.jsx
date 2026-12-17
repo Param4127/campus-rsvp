@@ -12,6 +12,7 @@ export default function EventsPage({ lang }) {
   const [events, setEvents] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedDate, setSelectedDate] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -81,14 +82,28 @@ export default function EventsPage({ lang }) {
     return events.find((e) => e.is_outdoor) ?? events[0] ?? null;
   }, [events]);
 
+  const normalizedQuery = useMemo(() => {
+    return searchQuery.trim().replace(/\s+/g, ' ').toLowerCase();
+  }, [searchQuery]);
+
   const filteredEvents = useMemo(() => {
     return events.filter((e) => {
       const matchesCategory = selectedCategory === 'All' || e.category === selectedCategory;
       const matchesDate =
         selectedDate === 'All' || getKolkataDateKey(e.starts_at) === selectedDate;
-      return matchesCategory && matchesDate;
+
+      if (!matchesCategory || !matchesDate) return false;
+      if (!normalizedQuery) return true;
+
+      const haystack = [e.title_en, e.title_hi, e.club_name, e.venue]
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+
+      return haystack.includes(normalizedQuery);
     });
-  }, [events, selectedCategory, selectedDate]);
+  }, [events, selectedCategory, selectedDate, normalizedQuery]);
 
   function handleExploreSchedule() {
     const el = document.getElementById('festival-schedule');
@@ -191,6 +206,33 @@ export default function EventsPage({ lang }) {
       {!loading && !error && events.length > 0 && (
         <div className="events-controls">
           <div className="filter-stack">
+            <div className="search-row">
+              <label htmlFor="event-search-input" className="sr-only">
+                {lang === 'hi' ? 'इवेंट खोजें' : 'Search events'}
+              </label>
+              <input
+                id="event-search-input"
+                type="search"
+                className="search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  lang === 'hi'
+                    ? 'शीर्षक, क्लब या स्थान से खोजें...'
+                    : 'Search by title, club, or venue...'
+                }
+              />
+              {searchQuery.length > 0 && (
+                <button
+                  type="button"
+                  className="nav-btn clear-search-btn"
+                  onClick={() => setSearchQuery('')}
+                >
+                  {lang === 'hi' ? 'खोज हटाएँ' : 'Clear search'}
+                </button>
+              )}
+            </div>
+
             <div
               className="filter-bar"
               role="group"
@@ -278,9 +320,24 @@ export default function EventsPage({ lang }) {
 
       {!loading && !error && filteredEvents.length === 0 && (
         <div className="state-box">
-          {lang === 'hi'
-            ? 'चयनित श्रेणी या तारीख के लिए कोई प्रकाशित इवेंट नहीं मिला।'
-            : 'No published events found for this category or date.'}
+          <p className="empty-state-text">
+            {normalizedQuery
+              ? lang === 'hi'
+                ? 'आपकी खोज और चयनित फ़िल्टर से कोई इवेंट मेल नहीं खाता।'
+                : 'No published events match your search and filters.'
+              : lang === 'hi'
+                ? 'चयनित श्रेणी या तारीख के लिए कोई प्रकाशित इवेंट नहीं मिला।'
+                : 'No published events found for this category or date.'}
+          </p>
+          {searchQuery.length > 0 && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setSearchQuery('')}
+            >
+              {lang === 'hi' ? 'खोज हटाएँ' : 'Clear search'}
+            </button>
+          )}
         </div>
       )}
 
